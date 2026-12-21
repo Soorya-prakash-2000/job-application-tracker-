@@ -86,6 +86,20 @@
   const deleteTargetLabel = document.getElementById('delete-target-label');
   const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
 
+  const resumePreviewModalEl = document.getElementById('resume-preview-modal');
+  const resumePreviewModal = window.bootstrap ? new window.bootstrap.Modal(resumePreviewModalEl) : null;
+  const resumePreviewTitle = document.getElementById('resume-preview-title');
+  const resumePreviewLoading = document.getElementById('resume-preview-loading');
+  const resumePreviewFrame = document.getElementById('resume-preview-frame');
+  const resumePreviewWordFallback = document.getElementById('resume-preview-word-fallback');
+  const resumePreviewWordName = document.getElementById('resume-preview-word-name');
+  const resumePreviewWordDownloadBtn = document.getElementById('resume-preview-word-download-btn');
+  const resumePreviewNewTabBtn = document.getElementById('resume-preview-newtab-btn');
+  const resumePreviewDownloadBtn = document.getElementById('resume-preview-download-btn');
+
+  let activePreviewObjectUrl = null;
+  let activePreviewApp = null;
+
   const toastContainer = document.getElementById('toast-container');
 
   function showToast(message, type = 'default') {
@@ -333,7 +347,10 @@
             <td>
               ${
                 app.resume
-                  ? `<button type="button" class="btn btn-outline-primary btn-sm text-nowrap" data-action="download-resume" data-id="${escapeHtml(app.id)}" title="Download ${escapeHtml(app.resume.originalName)}">Download ${escapeHtml(getResumeBadgeLabel(app.resume.originalName))}</button>`
+                  ? `<div class="d-flex flex-column align-items-start gap-1">
+                      <button type="button" class="btn btn-link btn-sm p-0 text-start text-decoration-none fw-semibold text-truncate" style="max-width: 170px;" data-action="view-resume" data-id="${escapeHtml(app.id)}" title="Click to view ${escapeHtml(app.resume.originalName)}">${escapeHtml(app.resume.originalName)}</button>
+                      <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 text-nowrap" style="font-size: 0.75rem;" data-action="download-resume" data-id="${escapeHtml(app.id)}" title="Download ${escapeHtml(app.resume.originalName)}">Download ${escapeHtml(getResumeBadgeLabel(app.resume.originalName))}</button>
+                    </div>`
                   : `<button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" data-action="upload-resume" data-id="${escapeHtml(app.id)}">Upload</button>`
               }
             </td>
@@ -436,7 +453,6 @@
   // Modal Triggers
   document.getElementById('open-add-modal-btn').addEventListener('click', () => openApplicationModal());
   document.getElementById('empty-add-btn').addEventListener('click', () => openApplicationModal());
-  document.getElementById('empty-add-btn-top').addEventListener('click', () => openApplicationModal());
 
   // Save (Create / Update) Application
   appForm.addEventListener('submit', async (e) => {
@@ -578,7 +594,73 @@
     }
   });
 
-  // Download / Remove resume inside Edit modal
+  function clearPreviewResources() {
+    resumePreviewFrame.src = 'about:blank';
+    resumePreviewFrame.classList.add('d-none');
+    resumePreviewWordFallback.classList.add('d-none');
+    resumePreviewNewTabBtn.classList.add('d-none');
+    resumePreviewNewTabBtn.removeAttribute('href');
+    if (activePreviewObjectUrl) {
+      URL.revokeObjectURL(activePreviewObjectUrl);
+      activePreviewObjectUrl = null;
+    }
+    activePreviewApp = null;
+  }
+
+  async function openResumeViewer(application) {
+    if (!application || !application.resume) return;
+    clearPreviewResources();
+    activePreviewApp = application;
+    resumePreviewTitle.textContent = application.resume.originalName;
+    resumePreviewLoading.classList.remove('d-none');
+    if (resumePreviewModal) resumePreviewModal.show();
+
+    try {
+      const { objectUrl, filename, isPdf } = await window.api.openResumePreview(
+        application.id,
+        application.resume.originalName
+      );
+      activePreviewObjectUrl = objectUrl;
+      resumePreviewLoading.classList.add('d-none');
+
+      if (isPdf) {
+        resumePreviewFrame.src = objectUrl;
+        resumePreviewFrame.classList.remove('d-none');
+        resumePreviewNewTabBtn.href = objectUrl;
+        resumePreviewNewTabBtn.classList.remove('d-none');
+      } else {
+        resumePreviewWordName.textContent = `${filename} (${formatFileSize(application.resume.size)})`;
+        resumePreviewWordFallback.classList.remove('d-none');
+      }
+    } catch (err) {
+      resumePreviewLoading.classList.add('d-none');
+      if (resumePreviewModal) resumePreviewModal.hide();
+      showToast(err.message || 'Failed to open resume preview', 'error');
+    }
+  }
+
+  resumePreviewModalEl.addEventListener('hidden.bs.modal', clearPreviewResources);
+
+  async function triggerActivePreviewDownload() {
+    if (!activePreviewApp || !activePreviewApp.resume) return;
+    try {
+      await window.api.downloadResume(activePreviewApp.id, activePreviewApp.resume.originalName);
+    } catch (err) {
+      showToast(err.message || 'Failed to download resume', 'error');
+    }
+  }
+
+  resumePreviewDownloadBtn.addEventListener('click', triggerActivePreviewDownload);
+  resumePreviewWordDownloadBtn.addEventListener('click', triggerActivePreviewDownload);
+
+  // Download / View / Remove resume inside Edit modal
+  currentResumeName.addEventListener('click', () => {
+    const id = Number(appIdInput.value);
+    const app = state.applications.find((item) => item.id === id);
+    if (!app || !app.resume) return;
+    openResumeViewer(app);
+  });
+
   modalDownloadResumeBtn.addEventListener('click', async () => {
     const id = Number(appIdInput.value);
     const app = state.applications.find((item) => item.id === id);
@@ -638,6 +720,8 @@
       openApplicationModal(app);
     } else if (btn.dataset.action === 'upload-resume') {
       openApplicationModal(app, { focusResume: true });
+    } else if (btn.dataset.action === 'view-resume' && app.resume) {
+      openResumeViewer(app);
     } else if (btn.dataset.action === 'delete') {
       openDeleteModal(app);
     } else if (btn.dataset.action === 'download-resume' && app.resume) {

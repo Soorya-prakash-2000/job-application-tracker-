@@ -229,7 +229,6 @@
             <h2 class="h6 fw-bold mb-0">Applications</h2>
             <span id="results-count" class="text-secondary small">0 applications</span>
           </div>
-          <button id="empty-add-btn-top" class="btn btn-outline-primary btn-sm fw-semibold" type="button">+ New Entry</button>
         </div>
 
         <div id="loading-state" class="text-center py-5 d-none">
@@ -267,13 +266,12 @@
   <!-- Add / Edit Application Modal -->
   <div id="application-modal" class="modal fade" tabindex="-1" aria-labelledby="modal-title" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-      <div class="modal-content">
+      <form id="application-form" class="modal-content" novalidate>
         <div class="modal-header">
           <h2 id="modal-title" class="modal-title h5 fw-bold">Add Job Application</h2>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <form id="application-form" novalidate>
-          <div class="modal-body">
+        <div class="modal-body">
             <input type="hidden" id="app-id" />
             <div id="modal-error" class="alert alert-danger py-2 small d-none" role="alert"></div>
 
@@ -341,7 +339,7 @@
                 <div id="current-resume-box" class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mt-2 mb-0 d-none">
                   <div class="small text-truncate" style="max-width: 360px;">
                     <span class="fw-semibold">Current:</span>
-                    <span id="current-resume-name"></span>
+                    <button type="button" id="current-resume-name" class="btn btn-link btn-sm p-0 align-baseline text-decoration-none fw-semibold" title="Click to view resume"></button>
                     <span id="current-resume-size" class="text-secondary ms-1"></span>
                   </div>
                   <div class="btn-group btn-group-sm">
@@ -351,13 +349,12 @@
                 </div>
               </div>
             </div>
-          </div>
-          <div class="modal-footer bg-body-tertiary">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-primary fw-semibold" id="save-application-btn">Save Application</button>
-          </div>
-        </form>
-      </div>
+        </div>
+        <div class="modal-footer bg-body-tertiary">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary fw-semibold" id="save-application-btn">Save Application</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -380,9 +377,42 @@
     </div>
   </div>
 
+  <!-- Resume Preview Modal -->
+  <div id="resume-preview-modal" class="modal fade" tabindex="-1" aria-labelledby="resume-preview-title" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="resume-preview-title" class="modal-title h5 fw-bold text-truncate">Resume Preview</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-3">
+          <div id="resume-preview-loading" class="text-center py-5 d-none">
+            <div class="spinner-border text-primary mb-2" role="status" aria-hidden="true"></div>
+            <p class="text-secondary mb-0">Loading resume preview...</p>
+          </div>
+          <iframe id="resume-preview-frame" title="Resume Preview" class="w-100 border rounded d-none" style="height: 70vh;"></iframe>
+          <div id="resume-preview-word-fallback" class="text-center py-5 px-3 d-none">
+            <div class="fs-1 mb-2" aria-hidden="true">📄</div>
+            <h3 id="resume-preview-word-name" class="h5 fw-bold mb-2"></h3>
+            <p class="text-secondary mb-3">
+              Browsers cannot display Word (<code>.doc</code> / <code>.docx</code>) files directly inside a webpage.
+              Download the file to open it in Microsoft Word, LibreOffice, or Google Docs.
+            </p>
+            <button type="button" id="resume-preview-word-download-btn" class="btn btn-primary fw-semibold">Download Word Resume</button>
+          </div>
+        </div>
+        <div class="modal-footer bg-body-tertiary">
+          <a id="resume-preview-newtab-btn" class="btn btn-outline-secondary d-none" target="_blank" rel="noopener noreferrer">Open in New Tab</a>
+          <button type="button" id="resume-preview-download-btn" class="btn btn-primary">Download</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <script src="/js/api.js?v=2"></script>
-  <script src="/js/auth.js?v=2"></script>
-  <script src="/js/app.js?v=2"></script>
+  <script src="/js/api.js?v=3"></script>
+  <script src="/js/auth.js?v=3"></script>
+  <script src="/js/app.js?v=4"></script>
 </body>
 </html>

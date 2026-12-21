@@ -283,11 +283,12 @@ function downloadResume(req, res, next) {
     const stat = fs.statSync(filePath);
     const asciiFallback = resume.originalName.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
     const encodedUtf8 = encodeURIComponent(resume.originalName);
+    const dispositionType = req.query.inline === '1' ? 'inline' : 'attachment';
 
     res.setHeader('Content-Type', resume.mimeType);
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodedUtf8}`
+      `${dispositionType}; filename="${asciiFallback}"; filename*=UTF-8''${encodedUtf8}`
     );
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Length', String(stat.size));

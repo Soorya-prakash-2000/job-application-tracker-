@@ -28,7 +28,7 @@ const api = {
 
   async request(path, options = {}) {
     const headers = {
-      'Content-Type': 'application/json',
+      ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(options.headers || {}),
     };
 
@@ -37,10 +37,19 @@ const api = {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(`/api${path}`, {
-      ...options,
-      headers,
-    });
+    let response;
+    try {
+      response = await fetch(`/api${path}`, {
+        ...options,
+        headers,
+      });
+    } catch {
+      const error = new Error(
+        'Cannot reach the server. Please make sure "npm start" is running on http://localhost:5000 and refresh the page.'
+      );
+      error.status = 0;
+      throw error;
+    }
 
     const data = await response.json().catch(() => ({}));
 
@@ -117,11 +126,20 @@ const api = {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(`/api/applications/${id}/resume`, {
-      method: 'POST',
-      headers,
-      body: file,
-    });
+    let response;
+    try {
+      response = await fetch(`/api/applications/${id}/resume`, {
+        method: 'POST',
+        headers,
+        body: file,
+      });
+    } catch {
+      const error = new Error(
+        'Cannot reach the server. Please make sure "npm start" is running on http://localhost:5000.'
+      );
+      error.status = 0;
+      throw error;
+    }
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -139,24 +157,34 @@ const api = {
     return data;
   },
 
-  async downloadResume(id, fallbackFilename = 'resume') {
+  async fetchResumeBlob(id, fallbackFilename = 'resume', { inline = false } = {}) {
     const headers = {};
     const token = this.getToken();
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(`/api/applications/${id}/resume`, {
-      method: 'GET',
-      headers,
-    });
+    const query = inline ? '?inline=1' : '';
+    let response;
+    try {
+      response = await fetch(`/api/applications/${id}/resume${query}`, {
+        method: 'GET',
+        headers,
+      });
+    } catch {
+      const error = new Error(
+        'Cannot reach the server. Please make sure "npm start" is running on http://localhost:5000.'
+      );
+      error.status = 0;
+      throw error;
+    }
 
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
       if (response.status === 401 && typeof window.onAuthExpired === 'function') {
         window.onAuthExpired();
       }
-      const error = new Error(data.message || `Failed to download resume (HTTP ${response.status}).`);
+      const error = new Error(data.message || `Failed to load resume (HTTP ${response.status}).`);
       error.status = response.status;
       throw error;
     }
@@ -176,6 +204,12 @@ const api = {
       filename = asciiMatch[1];
     }
 
+    const contentType = response.headers.get('Content-Type') || blob.type || 'application/octet-stream';
+    return { blob, filename, contentType };
+  },
+
+  async downloadResume(id, fallbackFilename = 'resume') {
+    const { blob, filename } = await this.fetchResumeBlob(id, fallbackFilename, { inline: false });
     const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = objectUrl;
@@ -184,6 +218,13 @@ const api = {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  },
+
+  async openResumePreview(id, fallbackFilename = 'resume') {
+    const { blob, filename, contentType } = await this.fetchResumeBlob(id, fallbackFilename, { inline: true });
+    const objectUrl = URL.createObjectURL(blob);
+    const isPdf = contentType.includes('pdf') || filename.toLowerCase().endsWith('.pdf');
+    return { objectUrl, filename, contentType, isPdf };
   },
 
   deleteResume(id) {

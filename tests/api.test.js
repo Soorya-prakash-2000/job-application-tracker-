@@ -322,6 +322,14 @@ test('Job Application Tracker API & SQLite end-to-end suite', async (t) => {
     const downloadedPdf = Buffer.from(await downloadPdfRes.arrayBuffer());
     assert.deepEqual(downloadedPdf, fakePdf);
 
+    // Inline preview (?inline=1) returns Content-Disposition: inline
+    const previewPdfRes = await fetch(`${baseUrl}/api/applications/${createdAppId}/resume?inline=1`, {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    assert.equal(previewPdfRes.status, 200);
+    assert.equal(previewPdfRes.headers.get('content-type'), 'application/pdf');
+    assert.match(previewPdfRes.headers.get('content-disposition'), /inline;/);
+
     // Another user cannot download or delete the resume
     const otherDownloadRes = await fetch(`${baseUrl}/api/applications/${createdAppId}/resume`, {
       headers: { Authorization: `Bearer ${secondUserToken}` },

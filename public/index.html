@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Application Tracker</title>
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css" />
+</head>
+<body class="bg-light">
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite"></div>
+
+  <!-- Auth Section -->
+  <section id="auth-view" class="min-vh-100 d-flex align-items-center justify-content-center py-4 px-3 bg-body-tertiary">
+    <div class="card shadow-lg border-0 rounded-4 w-100" style="max-width: 440px;">
+      <div class="card-body p-4 p-sm-5">
+        <div class="d-flex align-items-start gap-3 mb-4">
+          <div class="bg-primary text-white rounded-3 fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;" aria-hidden="true">JT</div>
+          <div>
+            <h1 class="h4 fw-bold mb-1">Job Application Tracker</h1>
+            <p class="text-secondary small mb-0">Organize applications, track interviews, and monitor your progress.</p>
+          </div>
+        </div>
+
+        <ul class="nav nav-pills nav-fill bg-body-tertiary p-1 rounded-3 border mb-4" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button id="tab-login" class="nav-link active fw-semibold" type="button" role="tab" aria-selected="true">Login</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button id="tab-register" class="nav-link fw-semibold" type="button" role="tab" aria-selected="false">Register</button>
+          </li>
+        </ul>
+
+        <div id="auth-error" class="alert alert-danger py-2 small d-none" role="alert"></div>
+
+        <!-- Login Form -->
+        <form id="login-form" novalidate>
+          <div class="mb-3">
+            <label for="login-email" class="form-label fw-semibold small">Email Address</label>
+            <input type="email" id="login-email" name="email" class="form-control" placeholder="you@example.com" required autocomplete="email" />
+          </div>
+          <div class="mb-3">
+            <label for="login-password" class="form-label fw-semibold small">Password</label>
+            <div class="input-group">
+              <input type="password" id="login-password" name="password" class="form-control" placeholder="Enter your password" required autocomplete="current-password" />
+              <button type="button" class="btn btn-outline-secondary toggle-password" data-target="login-password" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <button type="submit" id="login-submit" class="btn btn-primary w-100 fw-semibold">Sign In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="d-none" novalidate>
+          <div class="mb-3">
+            <label for="register-name" class="form-label fw-semibold small">Full Name</label>
+            <input type="text" id="register-name" name="name" class="form-control" placeholder="Jane Doe" required autocomplete="name" />
+          </div>
+          <div class="mb-3">
+            <label for="register-email" class="form-label fw-semibold small">Email Address</label>
+            <input type="email" id="register-email" name="email" class="form-control" placeholder="you@example.com" required autocomplete="email" />
+          </div>
+          <div class="mb-3">
+            <label for="register-password" class="form-label fw-semibold small">Password</label>
+            <div class="input-group">
+              <input type="password" id="register-password" name="password" class="form-control" placeholder="Minimum 6 characters" required minlength="6" autocomplete="new-password" />
+              <button type="button" class="btn btn-outline-secondary toggle-password" data-target="register-password" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <button type="submit" id="register-submit" class="btn btn-primary w-100 fw-semibold">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Dashboard Section -->
+  <div id="app-view" class="d-none">
+    <nav class="navbar navbar-expand-md bg-white border-bottom sticky-top shadow-sm">
+      <div class="container">
+        <div class="d-flex align-items-center gap-2">
+          <div class="bg-primary text-white rounded-3 fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0 small" style="width: 38px; height: 38px;" aria-hidden="true">JT</div>
+          <div>
+            <div class="fw-bold lh-sm">Job Application Tracker</div>
+            <div class="text-secondary small lh-sm">SQLite-backed Career Dashboard</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap mt-2 mt-md-0">
+          <div class="d-flex align-items-center gap-2 bg-body-tertiary border rounded-pill py-1 ps-1 pe-3" id="user-display">
+            <span class="bg-primary text-white rounded-circle fw-bold d-inline-flex align-items-center justify-content-center small" style="width: 30px; height: 30px;" id="user-avatar">U</span>
+            <div class="lh-1">
+              <div class="fw-semibold small" id="user-name">User</div>
+              <div class="text-secondary d-none d-sm-block" style="font-size: 0.72rem;" id="user-email"></div>
+            </div>
+          </div>
+          <button id="open-add-modal-btn" class="btn btn-primary btn-sm fw-semibold" type="button">+ Add Application</button>
+          <button id="logout-btn" class="btn btn-outline-secondary btn-sm fw-semibold" type="button">Logout</button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container py-4 d-flex flex-column gap-4">
+      <!-- Dashboard Stats -->
+      <section aria-label="Application Statistics">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 mb-3">
+          <div class="col">
+            <button type="button" class="card h-100 w-100 text-start border shadow bg-body-secondary border-top border-4 border-primary" data-status-filter="All">
+              <div class="card-body">
+                <div class="text-secondary small fw-semibold">Total Applications</div>
+                <div class="fs-2 fw-bold my-1" id="stat-total">0</div>
+                <div class="text-secondary" style="font-size: 0.78rem;">All tracked roles</div>
+              </div>
+            </button>
+          </div>
+          <div class="col">
+            <button type="button" class="card h-100 w-100 text-start border shadow-sm border-top border-4 border-primary" data-status-filter="Applied">
+              <div class="card-body">
+                <div class="text-secondary small fw-semibold">Applied</div>
+                <div class="fs-2 fw-bold my-1 text-primary" id="stat-applied">0</div>
+                <div class="text-secondary" style="font-size: 0.78rem;">Awaiting response</div>
+              </div>
+            </button>
+          </div>
+          <div class="col">
+            <button type="button" class="card h-100 w-100 text-start border shadow-sm border-top border-4 border-warning" data-status-filter="Interview">
+              <div class="card-body">
+                <div class="text-secondary small fw-semibold">Interview</div>
+                <div class="fs-2 fw-bold my-1 text-warning" id="stat-interview">0</div>
+                <div class="text-secondary" style="font-size: 0.78rem;">Active rounds</div>
+              </div>
+            </button>
+          </div>
+          <div class="col">
+            <button type="button" class="card h-100 w-100 text-start border shadow-sm border-top border-4 border-success" data-status-filter="Selected">
+              <div class="card-body">
+                <div class="text-secondary small fw-semibold">Selected</div>
+                <div class="fs-2 fw-bold my-1 text-success" id="stat-selected">0</div>
+                <div class="text-secondary" style="font-size: 0.78rem;">Offers received</div>
+              </div>
+            </button>
+          </div>
+          <div class="col">
+            <button type="button" class="card h-100 w-100 text-start border shadow-sm border-top border-4 border-danger" data-status-filter="Rejected">
+              <div class="card-body">
+                <div class="text-secondary small fw-semibold">Rejected</div>
+                <div class="fs-2 fw-bold my-1 text-danger" id="stat-rejected">0</div>
+                <div class="text-secondary" style="font-size: 0.78rem;">Closed applications</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pipeline Overview -->
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+              <div>
+                <h2 class="h6 fw-bold mb-1">Pipeline Overview</h2>
+                <p id="pipeline-summary" class="text-secondary small mb-0">Add your first application to view conversion insights.</p>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <div class="bg-body-tertiary border rounded-3 px-3 py-2">
+                  <div class="text-secondary" style="font-size: 0.74rem;">Response Rate</div>
+                  <strong id="metric-response-rate">0%</strong>
+                </div>
+                <div class="bg-body-tertiary border rounded-3 px-3 py-2">
+                  <div class="text-secondary" style="font-size: 0.74rem;">Interview+ Rate</div>
+                  <strong id="metric-interview-rate">0%</strong>
+                </div>
+                <div class="bg-body-tertiary border rounded-3 px-3 py-2">
+                  <div class="text-secondary" style="font-size: 0.74rem;">Selection Rate</div>
+                  <strong id="metric-selection-rate">0%</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="progress" style="height: 10px;" aria-label="Status distribution">
+              <div id="bar-applied" class="progress-bar bg-primary" style="width: 0%" title="Applied"></div>
+              <div id="bar-interview" class="progress-bar bg-warning" style="width: 0%" title="Interview"></div>
+              <div id="bar-selected" class="progress-bar bg-success" style="width: 0%" title="Selected"></div>
+              <div id="bar-rejected" class="progress-bar bg-danger" style="width: 0%" title="Rejected"></div>
+            </div>
+            <div class="d-flex flex-wrap gap-3 mt-2 small text-secondary">
+              <span><span class="badge rounded-pill bg-primary me-1">&nbsp;</span>Applied</span>
+              <span><span class="badge rounded-pill bg-warning me-1">&nbsp;</span>Interview</span>
+              <span><span class="badge rounded-pill bg-success me-1">&nbsp;</span>Selected</span>
+              <span><span class="badge rounded-pill bg-danger me-1">&nbsp;</span>Rejected</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Search & Filter Toolbar -->
+      <section class="card shadow-sm" aria-label="Search and filter applications">
+        <div class="card-body">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-lg-5">
+              <label for="search-input" class="visually-hidden">Search companies or positions</label>
+              <input
+                type="search"
+                id="search-input"
+                class="form-control"
+                placeholder="Search by company, position, or location..."
+                autocomplete="off"
+              />
+            </div>
+            <div class="col-12 col-lg-7 d-flex flex-wrap align-items-center justify-content-lg-end gap-2">
+              <div class="btn-group btn-group-sm flex-wrap" id="status-pills" role="group" aria-label="Filter by status">
+                <button type="button" class="btn btn-primary pill active" data-status="All">All</button>
+                <button type="button" class="btn btn-outline-secondary pill" data-status="Applied">Applied</button>
+                <button type="button" class="btn btn-outline-secondary pill" data-status="Interview">Interview</button>
+                <button type="button" class="btn btn-outline-secondary pill" data-status="Selected">Selected</button>
+                <button type="button" class="btn btn-outline-secondary pill" data-status="Rejected">Rejected</button>
+              </div>
+              <select id="sort-select" class="form-select form-select-sm w-auto" aria-label="Sort applications">
+                <option value="newest">Newest Applied</option>
+                <option value="oldest">Oldest Applied</option>
+                <option value="company">Company (A–Z)</option>
+                <option value="updated">Recently Updated</option>
+              </select>
+              <button type="button" id="clear-filters-btn" class="btn btn-outline-secondary btn-sm d-none">Reset</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Applications List -->
+      <section class="card shadow-sm overflow-hidden" aria-label="Job Applications">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+          <div>
+            <h2 class="h6 fw-bold mb-0">Applications</h2>
+            <span id="results-count" class="text-secondary small">0 applications</span>
+          </div>
+          <button id="empty-add-btn-top" class="btn btn-outline-primary btn-sm fw-semibold" type="button">+ New Entry</button>
+        </div>
+
+        <div id="loading-state" class="text-center py-5 d-none">
+          <div class="spinner-border text-primary mb-2" role="status" aria-hidden="true"></div>
+          <p class="text-secondary mb-0">Loading your job applications...</p>
+        </div>
+
+        <div id="empty-state" class="text-center py-5 px-3 d-none">
+          <div class="fs-1 mb-2" aria-hidden="true">📋</div>
+          <h3 id="empty-title" class="h5 fw-bold">No job applications yet</h3>
+          <p id="empty-description" class="text-secondary mb-3">Start tracking your job hunt by adding your first application.</p>
+          <button id="empty-add-btn" class="btn btn-primary" type="button">+ Add Your First Application</button>
+        </div>
+
+        <div class="table-responsive" id="applications-table-wrap">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Company &amp; Role</th>
+                <th>Details</th>
+                <th>Applied Date</th>
+                <th>Status</th>
+                <th>Notes</th>
+                <th>Resume</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="applications-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Application Modal -->
+  <div id="application-modal" class="modal fade" tabindex="-1" aria-labelledby="modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="modal-title" class="modal-title h5 fw-bold">Add Job Application</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="application-form" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="app-id" />
+            <div id="modal-error" class="alert alert-danger py-2 small d-none" role="alert"></div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="app-company" class="form-label fw-semibold small">Company Name <span class="text-danger">*</span></label>
+                <input type="text" id="app-company" name="company" class="form-control" placeholder="e.g., Acme Corp" required />
+              </div>
+              <div class="col-md-6">
+                <label for="app-position" class="form-label fw-semibold small">Position / Role <span class="text-danger">*</span></label>
+                <input type="text" id="app-position" name="position" class="form-control" placeholder="e.g., Full Stack Developer" required />
+              </div>
+              <div class="col-md-6">
+                <label for="app-status" class="form-label fw-semibold small">Status</label>
+                <select id="app-status" name="status" class="form-select">
+                  <option value="Applied">Applied</option>
+                  <option value="Interview">Interview</option>
+                  <option value="Selected">Selected</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="app-job-type" class="form-label fw-semibold small">Job Type</label>
+                <select id="app-job-type" name="jobType" class="form-select">
+                  <option value="Full-time">Full-time</option>
+                  <option value="Remote">Remote</option>
+                  <option value="Part-time">Part-time</option>
+                  <option value="Contract">Contract</option>
+                  <option value="Internship">Internship</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label for="app-location" class="form-label fw-semibold small">Location</label>
+                <input type="text" id="app-location" name="location" class="form-control" placeholder="e.g., Bengaluru / Remote" />
+              </div>
+              <div class="col-md-6">
+                <label for="app-salary" class="form-label fw-semibold small">Salary / CTC</label>
+                <input type="text" id="app-salary" name="salary" class="form-control" placeholder="e.g., $110k - $130k" />
+              </div>
+              <div class="col-md-6">
+                <label for="app-date" class="form-label fw-semibold small">Applied Date</label>
+                <input type="date" id="app-date" name="appliedDate" class="form-control" />
+              </div>
+              <div class="col-md-6">
+                <label for="app-url" class="form-label fw-semibold small">Job Posting URL</label>
+                <input type="url" id="app-url" name="jobUrl" class="form-control" placeholder="https://company.com/careers/role" />
+              </div>
+              <div class="col-12">
+                <label for="app-notes" class="form-label fw-semibold small">Notes</label>
+                <textarea id="app-notes" name="notes" class="form-control" rows="3" placeholder="Recruiter contact, interview stages, referral info..."></textarea>
+              </div>
+              <div class="col-12">
+                <label for="app-resume" class="form-label fw-semibold small">Resume (PDF or Word)</label>
+                <div class="input-group">
+                  <input
+                    type="file"
+                    id="app-resume"
+                    name="resume"
+                    class="form-control"
+                    accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  />
+                  <button type="button" id="modal-upload-resume-btn" class="btn btn-outline-primary fw-semibold d-none">Upload</button>
+                </div>
+                <div id="resume-feedback" class="form-text">Upload a .pdf, .doc, or .docx file (max 5 MB). Saved resumes can be downloaded anytime.</div>
+                <div id="current-resume-box" class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mt-2 mb-0 d-none">
+                  <div class="small text-truncate" style="max-width: 360px;">
+                    <span class="fw-semibold">Current:</span>
+                    <span id="current-resume-name"></span>
+                    <span id="current-resume-size" class="text-secondary ms-1"></span>
+                  </div>
+                  <div class="btn-group btn-group-sm">
+                    <button type="button" id="modal-download-resume-btn" class="btn btn-outline-primary">Download</button>
+                    <button type="button" id="modal-remove-resume-btn" class="btn btn-outline-danger">Remove</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer bg-body-tertiary">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary fw-semibold" id="save-application-btn">Save Application</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal fade" tabindex="-1" aria-labelledby="delete-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="delete-modal-title" class="modal-title h5 fw-bold">Delete Application</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0">Are you sure you want to delete your application for <strong id="delete-target-label"></strong>? This action cannot be undone.</p>
+        </div>
+        <div class="modal-footer bg-body-tertiary">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger fw-semibold" id="confirm-delete-btn">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/api.js?v=2"></script>
+  <script src="/js/auth.js?v=2"></script>
+  <script src="/js/app.js?v=2"></script>
+</body>
+</html>
